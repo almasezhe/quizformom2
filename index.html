@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<title>Әдістемелік қоржын — моншақтар</title>
+<style>
+  :root{
+    --primary:#1F3556;
+    --secondary:#5C9EAD;
+    --accent:#F2B84B;
+    --light:#F7F9FB;
+    --text-dark:#22314A;
+    --muted:#A9B8C9;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;padding:0;width:100%;height:100%;
+    font-family:'Georgia','Cambria',serif;
+    background:radial-gradient(ellipse at 50% 0%, #24406b 0%, #0e1a2b 65%);
+    overflow:hidden;
+  }
+  #stage{
+    position:relative;
+    width:100%;
+    aspect-ratio:16/9;
+    max-height:100vh;
+    margin:0 auto;
+    overflow:hidden;
+  }
+  .deco{ position:absolute; border-radius:50%; pointer-events:none; }
+
+  #header{
+    position:absolute; top:6%; left:0; right:0; text-align:center; z-index:5;
+  }
+  #header .eyebrow{
+    font-family:'Trebuchet MS',sans-serif; letter-spacing:4px; font-weight:700;
+    font-size:0.95vw; color:var(--accent); text-transform:uppercase; opacity:0;
+    animation:fadeIn 0.8s ease forwards 0.2s;
+  }
+  #header h1{
+    font-size:2.6vw; color:#fff; margin:0.5vw 0 0.3vw 0; font-weight:700; opacity:0;
+    animation:fadeIn 0.8s ease forwards 0.4s;
+  }
+  #header p{
+    font-family:'Trebuchet MS',sans-serif; font-style:italic; color:var(--muted);
+    font-size:1vw; margin:0; opacity:0;
+    animation:fadeIn 0.8s ease forwards 0.6s;
+  }
+  @keyframes fadeIn{ from{opacity:0;transform:translateY(-10px);} to{opacity:1;transform:translateY(0);} }
+
+  #thread-svg{ position:absolute; inset:0; width:100%; height:100%; z-index:1; }
+  #thread-path{
+    fill:none; stroke:url(#threadGrad); stroke-width:3; stroke-linecap:round;
+    stroke-dasharray:1400; stroke-dashoffset:1400;
+    animation:drawThread 1.8s ease forwards 0.3s;
+  }
+  @keyframes drawThread{ to{stroke-dashoffset:0;} }
+
+  .bead-wrap{
+    position:absolute;
+    transform:translate(-50%,-50%) scale(0);
+    z-index:6;
+    cursor:pointer;
+    animation:popBead 0.6s cubic-bezier(.34,1.56,.64,1) forwards;
+  }
+  .bead{
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Trebuchet MS',sans-serif;
+    font-weight:700;
+    color:#fff;
+    box-shadow: inset -6px -6px 14px rgba(0,0,0,0.25), inset 6px 6px 14px rgba(255,255,255,0.25), 0 8px 18px rgba(0,0,0,0.4);
+    transition:transform 0.35s cubic-bezier(.34,1.56,.64,1), box-shadow 0.35s;
+    position:relative;
+  }
+  .bead::after{
+    content:'';
+    position:absolute; top:14%; left:20%; width:30%; height:20%;
+    background:rgba(255,255,255,0.55); border-radius:50%;
+    filter:blur(2px);
+  }
+  .bead-wrap:hover .bead{ transform:scale(1.12) translateY(-4px); box-shadow: inset -6px -6px 14px rgba(0,0,0,0.25), inset 6px 6px 14px rgba(255,255,255,0.3), 0 14px 26px rgba(0,0,0,0.5); }
+  .bead-wrap.opened .bead{ transform:scale(0.85); filter:brightness(1.3); }
+
+  .bead-label{
+    position:absolute; bottom:-1.7vw; left:50%; transform:translateX(-50%);
+    font-family:'Trebuchet MS',sans-serif; font-size:0.7vw; color:var(--muted);
+    white-space:nowrap; opacity:0; transition:opacity 0.3s;
+  }
+  .bead-wrap:hover .bead-label{ opacity:1; }
+
+  .pulse-ring{
+    position:absolute; inset:0; border-radius:50%; border:2px solid var(--accent);
+    opacity:0; animation:pulseRing 2.6s ease-out infinite;
+  }
+  @keyframes pulseRing{
+    0%{ transform:scale(1); opacity:0.7; }
+    100%{ transform:scale(1.6); opacity:0; }
+  }
+
+  @keyframes popBead{ to{ transform:translate(-50%,-50%) scale(1); } }
+
+  .hint{
+    position:absolute; bottom:4%; left:50%; transform:translateX(-50%);
+    font-family:'Trebuchet MS',sans-serif; font-size:0.85vw; color:var(--muted);
+    opacity:0; animation:fadeIn 0.8s ease forwards 2s;
+    display:flex; align-items:center; gap:0.5vw;
+  }
+  .hint .dot-anim{
+    width:0.5vw;height:0.5vw;border-radius:50%;background:var(--accent);
+    animation:blink 1.4s ease-in-out infinite;
+  }
+  @keyframes blink{ 0%,100%{opacity:0.3;} 50%{opacity:1;} }
+
+  /* Overlay card */
+  #overlay{
+    position:absolute; inset:0; z-index:50;
+    background:rgba(10,18,32,0.55);
+    backdrop-filter:blur(6px);
+    display:flex; align-items:center; justify-content:center;
+    opacity:0; pointer-events:none;
+    transition:opacity 0.35s ease;
+  }
+  #overlay.show{ opacity:1; pointer-events:auto; }
+
+  .card{
+    background:#fff;
+    width:62%;
+    max-width:62%;
+    border-radius:1.2vw;
+    padding:2.6vw 3vw;
+    position:relative;
+    box-shadow:0 20px 60px rgba(0,0,0,0.5);
+    transform:scale(0.8) translateY(20px);
+    opacity:0;
+    transition:transform 0.4s cubic-bezier(.34,1.56,.64,1), opacity 0.35s ease;
+  }
+  #overlay.show .card{ transform:scale(1) translateY(0); opacity:1; }
+
+  .card-close{
+    position:absolute; top:1.2vw; right:1.2vw;
+    width:2.2vw; height:2.2vw; border-radius:50%;
+    background:var(--light); border:none; cursor:pointer;
+    font-size:1.1vw; color:var(--primary); font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .card-eyebrow{
+    font-family:'Trebuchet MS',sans-serif; letter-spacing:3px; font-weight:700;
+    font-size:0.85vw; color:var(--secondary); text-transform:uppercase; margin-bottom:0.6vw;
+  }
+  .card-title{
+    font-size:2vw; font-weight:700; color:var(--primary); margin:0 0 1.2vw 0; line-height:1.3;
+    padding-right:2vw;
+  }
+  .card-bullet{
+    display:flex; align-items:flex-start; gap:0.9vw; margin-bottom:0.9vw;
+    font-family:'Trebuchet MS',sans-serif; font-size:1.05vw; color:var(--text-dark); line-height:1.5;
+    background:var(--light); border-radius:0.6vw; padding:0.9vw 1.2vw;
+  }
+  .card-num{
+    min-width:1.7vw; height:1.7vw; border-radius:50%; background:var(--secondary); color:#fff;
+    display:flex; align-items:center; justify-content:center; font-size:0.85vw; font-weight:700; flex-shrink:0;
+  }
+  .card-body{
+    font-family:'Trebuchet MS',sans-serif; font-size:1.05vw; line-height:1.7; color:var(--text-dark);
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="deco" style="width:20vw;height:20vw;background:var(--secondary);opacity:0.12;top:-8vw;left:-6vw;"></div>
+  <div class="deco" style="width:14vw;height:14vw;background:var(--accent);opacity:0.08;bottom:-5vw;right:-4vw;"></div>
+
+  <div id="header">
+    <div class="eyebrow">Рефлексия әдісі</div>
+    <h1>«Әдістемелік қоржын» әдісі</h1>
+    <p>Сұрақты ашу үшін моншаққа басыңыз</p>
+  </div>
+
+  <svg id="thread-svg" viewBox="0 0 1000 562" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="threadGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#F2B84B" stop-opacity="0.9"/>
+        <stop offset="50%" stop-color="#5C9EAD" stop-opacity="0.9"/>
+        <stop offset="100%" stop-color="#F2B84B" stop-opacity="0.9"/>
+      </linearGradient>
+    </defs>
+    <path id="thread-path" d="M 60,360 C 180,220 240,220 260,320 S 330,430 430,340 S 520,220 500,340 S 580,440 680,340 S 770,220 750,340 S 830,440 940,320"/>
+  </svg>
+
+  <!-- beads: positions in % of stage -->
+  <div class="bead-wrap" style="left:6%; top:64%; animation-delay:0.4s;" data-target="essence">
+    <div class="pulse-ring" style="animation-delay:0s;"></div>
+    <div class="bead" style="width:5vw;height:5vw;background:radial-gradient(circle at 35% 30%, #7FB8C4, var(--secondary) 70%);font-size:1.6vw;">?</div>
+    <div class="bead-label">Әдіс не үшін қажет?</div>
+  </div>
+
+  <div class="bead-wrap" style="left:26%; top:32%; animation-delay:0.6s;" data-target="q1">
+    <div class="pulse-ring" style="animation-delay:0.5s;"></div>
+    <div class="bead" style="width:6.2vw;height:6.2vw;background:radial-gradient(circle at 35% 30%, #F7CE7A, var(--accent) 70%);color:var(--primary);font-size:2.2vw;">1</div>
+    <div class="bead-label">Сұрақ 1</div>
+  </div>
+
+  <div class="bead-wrap" style="left:50%; top:60%; animation-delay:0.8s;" data-target="q2">
+    <div class="pulse-ring" style="animation-delay:1s;"></div>
+    <div class="bead" style="width:6.2vw;height:6.2vw;background:radial-gradient(circle at 35% 30%, #F7CE7A, var(--accent) 70%);color:var(--primary);font-size:2.2vw;">2</div>
+    <div class="bead-label">Сұрақ 2</div>
+  </div>
+
+  <div class="bead-wrap" style="left:74%; top:32%; animation-delay:1.0s;" data-target="q3">
+    <div class="pulse-ring" style="animation-delay:1.5s;"></div>
+    <div class="bead" style="width:6.2vw;height:6.2vw;background:radial-gradient(circle at 35% 30%, #F7CE7A, var(--accent) 70%);color:var(--primary);font-size:2.2vw;">3</div>
+    <div class="bead-label">Сұрақ 3</div>
+  </div>
+
+  <div class="bead-wrap" style="left:94%; top:58%; animation-delay:1.2s;" data-target="closing">
+    <div class="pulse-ring" style="animation-delay:2s;"></div>
+    <div class="bead" style="width:5vw;height:5vw;background:radial-gradient(circle at 35% 30%, #7FB8C4, var(--secondary) 70%);font-size:1.8vw;">♥</div>
+    <div class="bead-label">Қорытынды</div>
+  </div>
+
+  <div class="hint"><span class="dot-anim"></span> Моншақтарды бір-бірлеп ашып көріңіз</div>
+
+  <div id="overlay">
+    <div class="card" id="card"></div>
+  </div>
+</div>
+
+<script>
+  const content = {
+    essence: {
+      eyebrow: "ӘДІСТІҢ МӘНІ",
+      title: "Әдіс не үшін қажет?",
+      body: "«Әдістемелік қоржын» — мұғалімнің сабақ барысында қолданған әдіс-тәсілдерін саналы түрде талдап, оның тиімділігін бағалауға мүмкіндік беретін рефлексиялық жаттығу. Ол әр әдісті практикада қалай пайдалануға болатынын үш бағытта қарастырады: қолдану, бағдарлау және дамыту."
+    },
+    q1: {
+      eyebrow: "СҰРАҚ 1",
+      title: "Бұл жұмысты өз сабағыңызда қалай қолданар едіңіз?",
+      bullets: [
+        "Сабақтың қай кезеңінде тиімді екенін анықтаймын: қызығушылықты ояту, рефлексия немесе қорытындылау",
+        "Оқушыларды жеке немесе шағын топтарда жұмыс істетуге болады",
+        "Пән мазмұны мен сабақ мақсатына сай сұрақтарды бейімдеп қолданамын"
+      ]
+    },
+    q2: {
+      eyebrow: "СҰРАҚ 2",
+      title: "Қандай сыныпқа ұсынуға болады?",
+      bullets: [
+        "Орта және жоғары сынып оқушыларына қолайлы (6–11 сыныптар)",
+        "Оқушылардың өз пікірін еркін жеткізе алатын дайындық деңгейі ескеріледі",
+        "Кез келген пәнде — сабақ мақсаты мен тақырыбына қарай бейімдеп қолдануға болады"
+      ]
+    },
+    q3: {
+      eyebrow: "СҰРАҚ 3",
+      title: "Оқушылардың қандай дағдысын дамытуға болады?",
+      bullets: [
+        "Сыни тұрғыдан ойлау және өз әрекетін өзі бағалау дағдысы",
+        "Ойын ауызша және жазбаша түрде нақты, дәлелді жеткізу қабілеті",
+        "Рефлексиялық талдау жасау және қорытынды шығару дағдысы"
+      ]
+    },
+    closing: {
+      eyebrow: "ҚОРЫТЫНДЫ",
+      title: "Табысты сабақтар тілейміз!",
+      body: "«Әдістемелік қоржын» әдісі — рефлексия арқылы кәсіби өсудің қарапайым да тиімді жолы. Барлық моншақты ашып, әдісті толық меңгердіңіз!"
+    }
+  };
+
+  const overlay = document.getElementById('overlay');
+  const card = document.getElementById('card');
+  const beads = document.querySelectorAll('.bead-wrap');
+
+  function buildCard(data){
+    let html = `<button class="card-close" onclick="closeCard()">✕</button>`;
+    html += `<div class="card-eyebrow">${data.eyebrow}</div>`;
+    html += `<div class="card-title">${data.title}</div>`;
+    if(data.bullets){
+      data.bullets.forEach((b,i)=>{
+        html += `<div class="card-bullet"><div class="card-num">${i+1}</div><div>${b}</div></div>`;
+      });
+    } else if(data.body){
+      html += `<div class="card-body">${data.body}</div>`;
+    }
+    card.innerHTML = html;
+  }
+
+  beads.forEach(b=>{
+    b.addEventListener('click', ()=>{
+      const key = b.dataset.target;
+      buildCard(content[key]);
+      overlay.classList.add('show');
+      b.classList.add('opened');
+    });
+  });
+
+  function closeCard(){
+    overlay.classList.remove('show');
+    beads.forEach(b=>b.classList.remove('opened'));
+  }
+  overlay.addEventListener('click', (e)=>{
+    if(e.target === overlay) closeCard();
+  });
+  window.closeCard = closeCard;
+</script>
+</body>
+</html>
